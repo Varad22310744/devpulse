@@ -31,7 +31,7 @@
 
 **APIs & Services**
 - GitHub REST API — activity data
-- Gemini AI API — weekly report generation
+- Gemini API — weekly report generation
 - Cloudinary — (extendable)
 - Vercel — frontend deployment
 - Render — backend deployment
@@ -92,9 +92,12 @@ MONGODB_URI=
 JWT_SECRET=
 GEMINI_API_KEY=
 EMAIL_USER=
-EMAIL_PASS=
+SENDGRID_API_KEY=
 CLIENT_URL=
 PORT=
+
+Set `GEMINI_API_KEY` to a Gemini API key to enable AI weekly reports.
+Set `SENDGRID_API_KEY` to a SendGrid API key (starting with `SG.`) to enable email digests.
 
 ## API Endpoints
 Auth:

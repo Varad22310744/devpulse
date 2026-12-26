@@ -1,9 +1,13 @@
 const sgMail = require('@sendgrid/mail');
 
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-
 const sendWeeklyDigest = async (toEmail, username, aiReport, stats) => {
     try {
+        const apiKey = process.env.SENDGRID_API_KEY;
+        if (!apiKey || !apiKey.startsWith('SG.')) {
+            throw new Error('SENDGRID_API_KEY is missing or invalid; it must start with "SG.".');
+        }
+        sgMail.setApiKey(apiKey);
+
         const totalCommits = stats.reduce((sum, day) => sum + day.commits, 0);
         const totalPRs = stats.reduce((sum, day) => sum + day.prsOpened, 0);
         const activeDays = stats.filter(day => day.commits > 0).length;
