@@ -95,7 +95,45 @@ const getPullRequests = async (accessToken, username, repoName) => {
     }
 };
 
-// Function 5 — Master function
+// Function 5 — Get recent commit messages & timestamps across top active repos
+const getRecentCommitDetails = async (accessToken, username, days = 7, maxCommits = 30) => {
+    try {
+        const repos = await getUserRepos(accessToken);
+        const since = new Date();
+        since.setDate(since.getDate() - days);
+
+        const topRepos = repos.slice(0, 8);
+        const commitResponses = await Promise.all(
+            topRepos.map(repo =>
+                axios.get(`${GITHUB_API}/repos/${username}/${repo.name}/commits`, {
+                    headers: getHeaders(accessToken),
+                    params: {
+                        author: username,
+                        since: since.toISOString(),
+                        per_page: 10
+                    }
+                })
+                .then(res => res.data.map(item => ({
+                    repo: repo.name,
+                    message: (item.commit?.message || '').split('\n')[0].slice(0, 140),
+                    date: item.commit?.author?.date || null,
+                    sha: item.sha?.slice(0, 7) || ''
+                })))
+                .catch(() => [])
+            )
+        );
+
+        return commitResponses
+            .flat()
+            .sort((a, b) => new Date(b.date) - new Date(a.date))
+            .slice(0, maxCommits);
+    } catch (error) {
+        console.error('Error in getRecentCommitDetails:', error.message);
+        return [];
+    }
+};
+
+// Function 6 — Master function
 // Calls all above functions, combines everything into one object
 const fetchAllStats = async (accessToken, username) => {
     try {
@@ -165,5 +203,6 @@ module.exports = {
     fetchAllStats,
     getUserRepos,
     getCommitsForRepo,
-    getRepoLanguages
+    getRepoLanguages,
+    getRecentCommitDetails
 };
