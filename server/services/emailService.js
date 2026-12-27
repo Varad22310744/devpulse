@@ -1,12 +1,8 @@
 const sgMail = require('@sendgrid/mail');
+const nodemailer = require('nodemailer');
 
 const sendWeeklyDigest = async (toEmail, username, aiReport, stats) => {
     try {
-        const apiKey = process.env.SENDGRID_API_KEY;
-        if (!apiKey || !apiKey.startsWith('SG.')) {
-            throw new Error('SENDGRID_API_KEY is missing or invalid; it must start with "SG.".');
-        }
-        sgMail.setApiKey(apiKey);
 
         const totalCommits = stats.reduce((sum, day) => sum + day.commits, 0);
         const totalPRs = stats.reduce((sum, day) => sum + day.prsOpened, 0);
@@ -86,8 +82,38 @@ const sendWeeklyDigest = async (toEmail, username, aiReport, stats) => {
       `
         };
 
-        await sgMail.send(msg);
-        console.log(`Weekly digest sent to ${toEmail}`);
+        const apiKey = process.env.SENDGRID_API_KEY;
+        if (apiKey && apiKey.startsWith('SG.')) {
+            try {
+                sgMail.setApiKey(apiKey);
+                await sgMail.send(msg);
+                console.log(`Weekly digest sent via SendGrid to ${toEmail}`);
+                return true;
+            } catch (sgError) {
+                console.warn('SendGrid failed, falling back to Nodemailer:', sgError.message);
+            }
+        }
+
+        if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+            throw new Error('EMAIL_USER and EMAIL_PASS are required when SendGrid is unavailable.');
+        }
+
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS
+            }
+        });
+
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: toEmail,
+            subject: msg.subject,
+            html: msg.html
+        });
+
+        console.log(`Weekly digest sent via Nodemailer to ${toEmail}`);
         return true;
 
     } catch (error) {
