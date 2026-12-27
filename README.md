@@ -1,53 +1,49 @@
-# DevPulse 🚀
+# DevPulse
 
-> AI-powered developer productivity tracker that analyzes your GitHub activity and delivers weekly insights.
+> AI-powered developer productivity & engineering analytics platform that ingests GitHub activity, classifies commit history with Gemini Structured Outputs, and provides a tool-calling AI assistant.
 
 ## Live Demo
-- **Frontend:** [your-vercel-link]
-- **Backend:** [your-render-link]
+- **Frontend:** https://devpulse-silk.vercel.app/
+- **Backend:** https://devpulse-backend-1gg4.onrender.com
 
 ## Features
 
-- 🔐 **GitHub OAuth** — one click login, no passwords
-- 📊 **Activity Dashboard** — commits, streaks, active days, PRs
-- 🟩 **Contribution Heatmap** — GitHub style activity grid
-- 📈 **Commit Chart** — 30 day commit history line graph
-- 🥧 **Language Breakdown** — pie chart of languages used
-- 🏆 **Top Repos** — most active repositories ranked
-- 🤖 **AI Weekly Report** — Gemini AI analyzes your week and generates productivity insights
-- 📧 **Email Digest** — weekly report delivered to your inbox via Nodemailer
-- ⏰ **Auto Fetch** — cron job fetches GitHub stats every night automatically
+- **GitHub OAuth** — One-click authentication via Passport.js & JWT
+- **Activity Dashboard** — Commits, coding streaks, active days, and PR metrics
+- **Contribution Heatmap & Charts** — 30-day commit history, language breakdown, and top repositories
+- **Semantic Commit & PR Analysis (Structured Output)** — Gemini classifies recent commit messages into `feature`, `bugfix`, `refactor`, `testing`, `docs`, and `chore` percentages, plus computes a **Focus Score (0–100)**, **Burnout Risk**, engineering highlights, and anomaly alerts
+- **Tool-Calling "Ask DevPulse AI" Assistant** — Natural-language analytics powered by Gemini Function Calling (`get_activity_summary`, `get_language_breakdown`, `get_recent_commits`) grounded in live MongoDB and GitHub data
+- **Weekly Report Caching** — Caches generated weekly analyses per user/week in MongoDB (`Report` model) to minimize latency and LLM token usage, with on-demand `?refresh=true` regeneration
+- **Email Digest** — Weekly productivity digest delivered via Resend HTTP API (with SendGrid & Nodemailer fallback)
+- **Automated Ingestion** — Daily `node-cron` job fetches and persists GitHub activity
 
 ## Tech Stack
 
-**Frontend**
-- React.js, Chart.js, Recharts, TailwindCSS, Axios
+**Frontend:** React 19, Vite, Tailwind CSS, Chart.js, Recharts, Axios, React Router
 
-**Backend**
-- Node.js, Express.js, Passport.js, node-cron, Nodemailer
+**Backend:** Node.js, Express 5, Passport.js (`passport-github2`), JWT, `node-cron`
 
-**Database**
-- MongoDB Atlas, Mongoose
+**Database:** MongoDB Atlas, Mongoose
 
-**APIs & Services**
-- GitHub REST API — activity data
-- Gemini API — weekly report generation
-- Cloudinary — (extendable)
-- Vercel — frontend deployment
-- Render — backend deployment
+**AI & APIs:** Google Gemini API (`@google/generative-ai` — Structured Outputs & Function Calling), GitHub REST API, Resend HTTP API
+
+**Deployment:** Vercel (Frontend), Render (Backend)
 
 ## Architecture
-User → GitHub OAuth → Passport.js → MongoDB
-↓
-Cron Job (11:59 PM daily)
-↓
-GitHub API → Stats saved
-↓
-Dashboard ← REST API ← MongoDB
-↓
-Gemini AI → Weekly Report
-↓
-Nodemailer → Email Digest
+
+```text
+User → GitHub OAuth (Passport.js / JWT) → React Dashboard
+                                              │
+Daily Cron / Manual Fetch → GitHub REST API → MongoDB (Stats, User, Report)
+                                              │
+     ┌────────────────────────────────────────┴────────────────────────────────────────┐
+     ▼                                                                                 ▼
+GET /api/report/weekly                                                        POST /api/report/ask
+  ├─ Check MongoDB Report cache (userId + weekKey)                              └─ Gemini Function Calling
+  ├─ Fetch recent commit messages via GitHub API                                   ├─ get_activity_summary
+  └─ Gemini Structured Output (JSON schema) → Save & return                        ├─ get_language_breakdown
+                                                                                   └─ get_recent_commits
+```
 
 ## Getting Started
 
@@ -56,11 +52,10 @@ Nodemailer → Email Digest
 - MongoDB Atlas account
 - GitHub OAuth App
 - Gemini API key
-- Gmail App Password
+- Resend API key (or SendGrid / Gmail App Password)
 
 ### Installation
 
-**Clone repo**
 ```bash
 git clone https://github.com/Varad22310744/devpulse
 cd devpulse
@@ -71,7 +66,7 @@ cd devpulse
 cd server
 npm install
 cp .env.example .env
-# fill in your .env values
+# Fill in your .env values
 node index.js
 ```
 
@@ -82,41 +77,42 @@ npm install
 npm run dev
 ```
 
-### Environment Variables
+### Environment Variables (`server/.env`)
 
-Create `server/.env` using `server/.env.example`:
+```env
+MONGODB_URI=
+JWT_SECRET=
+CLIENT_URL=
+PORT=5000
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GITHUB_CALLBACK_URL=
-MONGODB_URI=
-JWT_SECRET=
 GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+RESEND_API_KEY=
 EMAIL_USER=
+EMAIL_PASS=
 SENDGRID_API_KEY=
-CLIENT_URL=
-PORT=
-
-Set `GEMINI_API_KEY` to a Gemini API key to enable AI weekly reports.
-Set `SENDGRID_API_KEY` to a SendGrid API key (starting with `SG.`) to enable email digests.
+```
 
 ## API Endpoints
-Auth:
-GET  /api/auth/github           → GitHub OAuth login
-GET  /api/auth/github/callback  → OAuth callback
-GET  /api/auth/logout           → logout
-GET  /api/auth/me               → current user
-Stats:
-GET  /api/stats/dashboard       → full dashboard data
-GET  /api/stats/commits         → commit history
-GET  /api/stats/languages       → language breakdown
-POST /api/stats/fetch           → manual GitHub fetch
-Report:
-GET  /api/report/weekly         → AI weekly summary
-POST /api/report/email          → send email digest
 
-## Screenshots
+**Auth**
+- `GET  /api/auth/github` — GitHub OAuth login
+- `GET  /api/auth/github/callback` — OAuth callback
+- `GET  /api/auth/logout` — Logout
+- `GET  /api/auth/me` — Current authenticated user
 
-> Add screenshots here after deployment
+**Stats**
+- `GET  /api/stats/dashboard` — Full dashboard metrics & streak
+- `GET  /api/stats/commits` — 30-day commit history
+- `GET  /api/stats/languages` — Aggregated language breakdown
+- `POST /api/stats/fetch` — Manual GitHub stats ingestion
+
+**AI Reports & Assistant**
+- `GET  /api/report/weekly` — Cached AI weekly report + semantic breakdown (`?refresh=true` to regenerate)
+- `POST /api/report/ask` — Tool-calling AI assistant (`{ "question": "..." }`)
+- `POST /api/report/email` — Send weekly HTML email digest
 
 ## Author
 
