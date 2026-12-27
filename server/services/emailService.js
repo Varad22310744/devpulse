@@ -1,5 +1,6 @@
 const sgMail = require('@sendgrid/mail');
 const nodemailer = require('nodemailer');
+const axios = require('axios');
 
 const sendWeeklyDigest = async (toEmail, username, aiReport, stats) => {
     try {
@@ -81,6 +82,27 @@ const sendWeeklyDigest = async (toEmail, username, aiReport, stats) => {
         </html>
       `
         };
+
+        const resendKey = process.env.RESEND_API_KEY;
+        if (resendKey) {
+            await axios.post(
+                'https://api.resend.com/emails',
+                {
+                    from: process.env.RESEND_FROM || 'DevPulse <onboarding@resend.dev>',
+                    to: [toEmail],
+                    subject: msg.subject,
+                    html: msg.html
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${resendKey}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+            console.log(`Weekly digest sent via Resend to ${toEmail}`);
+            return true;
+        }
 
         const apiKey = process.env.SENDGRID_API_KEY;
         if (apiKey && apiKey.startsWith('SG.')) {
