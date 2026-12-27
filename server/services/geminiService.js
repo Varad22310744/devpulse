@@ -1,6 +1,6 @@
 const { GoogleGenerativeAI, SchemaType } = require('@google/generative-ai');
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 const getGeminiClient = () => {
     if (!process.env.GEMINI_API_KEY) {
@@ -169,14 +169,19 @@ const answerStatsQuestion = async (question, username, toolHandlers) => {
         systemInstruction: `You are DevPulse AI, a concise developer productivity assistant for GitHub user "${username}". Always call the provided tools to look up real activity data before answering questions about commits, PRs, repos, languages, or streaks. Never invent numbers or commit messages.`
     });
 
-    const chat = model.startChat();
-    let response = (await chat.sendMessage(question)).response;
+    const contents = [{ role: 'user', parts: [{ text: question }] }];
+    let response = (await model.generateContent({ contents })).response;
     const toolsUsed = [];
 
     for (let step = 0; step < 4; step++) {
         const calls = response.functionCalls();
         if (!calls || calls.length === 0) {
             break;
+        }
+
+        const modelContent = response.candidates?.[0]?.content;
+        if (modelContent) {
+            contents.push(modelContent);
         }
 
         const functionResponses = [];
@@ -195,7 +200,8 @@ const answerStatsQuestion = async (question, username, toolHandlers) => {
             });
         }
 
-        response = (await chat.sendMessage(functionResponses)).response;
+        contents.push({ role: 'user', parts: functionResponses });
+        response = (await model.generateContent({ contents })).response;
     }
 
     return {

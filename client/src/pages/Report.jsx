@@ -66,8 +66,8 @@ function Report({ user }) {
                 { headers: authHeaders() }
             )
             setEmailMsg(res.data.message)
-        } catch {
-            setEmailMsg('Failed to send email. Try again.')
+        } catch (err) {
+            setEmailMsg(err.response?.data?.message || `Failed to send email (${err.response?.status || err.message}).`)
         } finally {
             setEmailLoading(false)
         }
