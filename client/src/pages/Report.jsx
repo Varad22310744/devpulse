@@ -49,8 +49,8 @@ function Report({ user }) {
                 { headers: authHeaders() }
             )
             setReportData(res.data)
-        } catch {
-            setReportData({ report: 'Failed to generate report. Try again.' })
+        } catch (err) {
+            setReportData({ report: err.response?.data?.message || `Failed to generate report (${err.response?.status || err.message}).` })
         } finally {
             setLoading(false)
         }
@@ -86,8 +86,8 @@ function Report({ user }) {
                 { headers: authHeaders() }
             )
             setAskResult(res.data)
-        } catch {
-            setAskError('Failed to query DevPulse AI. Try again.')
+        } catch (err) {
+            setAskError(err.response?.data?.message || `Failed to query DevPulse AI (${err.response?.status || err.message}).`)
         } finally {
             setAskLoading(false)
         }
